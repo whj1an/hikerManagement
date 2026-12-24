@@ -1,0 +1,28 @@
+# SEG3102 Project. Haojian Wang, 300411829
+# Persistence settings. Docker Compose overrides the POSTGRES_* variables; the defaults match
+# the database service in docker-compose.yml for running the backend from the IDE.
+spring:
+  mail:
+    host: localhost
+    port: 1025
+    properties:
+      mail.smtp.connectiontimeout: 2000
+      mail.smtp.timeout: 2000
+      mail.smtp.writetimeout: 2000
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:carhms}
+    username: ${POSTGRES_USER:carhms}
+    password: ${POSTGRES_PASSWORD:carhms}
+  jpa:
+    # Flyway owns the schema; Hibernate only checks that the entities match it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+    # Each member owns a version range, so migrations can be merged in any order.
+    out-of-order: true

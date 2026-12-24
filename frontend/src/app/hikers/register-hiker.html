@@ -1,0 +1,126 @@
+<!-- SEG3102 Project. Haojian Wang, 300411829 -->
+<section class="page-header">
+  <div>
+    <h1>Join the Cairn Hiking Club</h1>
+    <p class="muted">You need the invitation code the club sent you.</p>
+  </div>
+</section>
+
+@if (registered()) {
+  <div class="card success" role="status">
+    <h2>Welcome to the club!</h2>
+    <p>Your account is ready. Sign in with your email and password.</p>
+    <div class="actions">
+      <a routerLink="/signin" class="button">Sign in</a>
+      <a routerLink="/hikes" class="button button-secondary">Browse hikes</a>
+    </div>
+  </div>
+} @else {
+  <form class="card form" (ngSubmit)="submit()" novalidate>
+    <fieldset>
+      <legend>Account</legend>
+      <label>
+        Invitation code
+        <input name="invitationCode" [(ngModel)]="invitationCode" required />
+      </label>
+      <label>
+        Email
+        <input name="email" type="email" [(ngModel)]="profile.email" required />
+        <span class="hint">You will sign in with this email.</span>
+      </label>
+      <div class="grid-2">
+        <label>
+          Password
+          <input name="password" type="password" [(ngModel)]="password" autocomplete="new-password" required />
+        </label>
+        <label>
+          Confirm the password
+          <input name="confirmPassword" type="password" [(ngModel)]="confirmPassword" autocomplete="new-password" required />
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Profile</legend>
+      <div class="grid-2">
+        <label>
+          Name
+          <input name="name" [(ngModel)]="profile.name" required />
+        </label>
+        <label>
+          Phone
+          <input name="phone" type="tel" [(ngModel)]="profile.phone" required />
+        </label>
+        <label>
+          Date of birth
+          <input name="dateOfBirth" type="date" [(ngModel)]="profile.dateOfBirth" required />
+        </label>
+        <label>
+          Hiking skill level
+          <select name="skillLevel" [(ngModel)]="profile.skillLevel">
+            @for (level of skillLevels; track level) {
+              <option [value]="level">{{ skillLabels[level] }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <label>
+        Home address
+        <input name="homeAddress" [(ngModel)]="profile.homeAddress" required />
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Emergency contact</legend>
+      <div class="grid-2">
+        <label>
+          Name
+          <input name="emergencyName" [(ngModel)]="profile.emergencyName" required />
+        </label>
+        <label>
+          Phone
+          <input name="emergencyPhone" type="tel" [(ngModel)]="profile.emergencyPhone" required />
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Waiver</legend>
+      <p class="muted">
+        Hiking has risks: falls, weather and wildlife. By accepting, you take part in club hikes at your own risk
+        and follow the instructions of the hike organizer.
+      </p>
+      <label class="check">
+        <input name="waiverAccepted" type="checkbox" [(ngModel)]="waiverAccepted" />
+        I accept the waiver
+      </label>
+      @if (isMinor()) {
+        <label>
+          Name of the parent or guardian who accepts the waiver
+          <input name="guardianName" [(ngModel)]="guardianName" required />
+          <span class="hint">Required because the hiker is under 18.</span>
+        </label>
+      }
+    </fieldset>
+
+    <div aria-live="polite">
+      @if (problems().length > 0) {
+        <ul class="alert alert-error problems">
+          @for (problem of problems(); track problem) {
+            <li>{{ problem }}</li>
+          }
+        </ul>
+      }
+      @if (error(); as message) {
+        <p class="alert alert-error">The registration failed: {{ message }}</p>
+      }
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="button" [disabled]="submitting()">
+        {{ submitting() ? 'Registering…' : 'Register' }}
+      </button>
+      <a routerLink="/hikes" class="button button-secondary">Cancel</a>
+    </div>
+  </form>
+}

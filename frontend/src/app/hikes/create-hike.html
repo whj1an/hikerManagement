@@ -1,0 +1,130 @@
+<!-- SEG3102 Project. Mark Chen, 300354734 -->
+<section class="page-header">
+  <div>
+    <a routerLink="/hikes" class="back">← Hikes</a>
+    <h1>Create a hike</h1>
+    <p class="muted">Schedule a guided hike on an NCC trail. Only certified organizers can create hikes.</p>
+  </div>
+</section>
+
+@if (created(); as hike) {
+  <div class="card success" role="status">
+    <h2>Hike created</h2>
+    <p><strong>{{ hike.title }}</strong> on {{ formatDateTime(hike.startAt) }} is now open for registration.</p>
+    <div class="actions">
+      <a routerLink="/hikes" class="button">See it in the hike list</a>
+      <button type="button" class="button button-secondary" (click)="createAnother()">Create another hike</button>
+    </div>
+  </div>
+} @else {
+  <form class="card form" (ngSubmit)="submit()" novalidate>
+    <fieldset>
+      <legend>Trail</legend>
+      @if (trailsLoading()) {
+        <p class="muted">Loading NCC trails…</p>
+      } @else if (trailsError(); as message) {
+        <p class="alert alert-error">The trails could not be loaded: {{ message }}</p>
+      } @else if (trails().length === 0) {
+        <p class="alert alert-warning">No NCC trail is available for hiking right now. The trail data may not have been imported yet.</p>
+      } @else {
+        <label>
+          Search trails
+          <input name="trailFilter" [ngModel]="trailFilter()" (ngModelChange)="trailFilter.set($event)"
+                 placeholder="Name, sector or area" />
+        </label>
+        <label>
+          Trail
+          <select name="trailId" [(ngModel)]="form.trailId" (ngModelChange)="trailChanged()" required>
+            <option value="" disabled>Choose a trail ({{ visibleTrails().length }})</option>
+            @for (trail of visibleTrails(); track trail.trailId) {
+              <option [value]="trail.trailId">
+                {{ trail.name }} · {{ difficultyLabels[trail.difficulty] }} · {{ seasonLabels[trail.openSeason] }} · {{ trail.area }}
+              </option>
+            }
+          </select>
+        </label>
+        @if (selectedTrail(); as trail) {
+          <p class="hint">
+            {{ trail.sector }}, {{ trail.area }} · difficulty <strong>{{ difficultyLabels[trail.difficulty] }}</strong>
+            · open {{ seasonLabels[trail.openSeason] | lowercase }}. The hike takes the trail's difficulty.
+          </p>
+        }
+      }
+    </fieldset>
+
+    @if (form.trailId) {
+      <fieldset>
+        <legend>Meeting point</legend>
+        <app-trail-map [trailId]="form.trailId" [meetingPoint]="meetingPoint()" [editable]="true" [height]="340"
+                       (meetingPointChange)="meetingPoint.set($event)" />
+        <div class="meeting-choice">
+          @if (meetingPoint(); as point) {
+            <span>Meeting point: <strong>{{ formatPoint(point) }}</strong></span>
+            <button type="button" class="button button-secondary" (click)="meetingPoint.set(null)">Use the trail start</button>
+          } @else {
+            <span>Meeting point: <strong>the trail's starting point</strong> (white dot). Click the map to choose another place within 2 km of the trail.</span>
+          }
+        </div>
+      </fieldset>
+    }
+
+    <fieldset>
+      <legend>Description</legend>
+      <label>
+        Title
+        <input name="title" [(ngModel)]="form.title" maxlength="200" required />
+      </label>
+      <label>
+        Description
+        <textarea name="description" rows="4" [(ngModel)]="form.description" maxlength="4000" required
+                  placeholder="Pace, what to bring, where exactly to meet…"></textarea>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Schedule and capacity</legend>
+      <div class="grid-2">
+        <label>
+          Start
+          <input name="startAt" type="datetime-local" [(ngModel)]="form.startAt" required />
+        </label>
+        <label>
+          Registration deadline
+          <input name="registrationDeadline" type="datetime-local" [(ngModel)]="form.registrationDeadline" required />
+          <span class="hint">Before the start, and at most 14 days before it.</span>
+        </label>
+        <div class="duration">
+          <span class="label">Expected duration</span>
+          <div class="inline">
+            <label class="compact"><input name="durationHours" type="number" min="0" max="72" [(ngModel)]="form.durationHours" /> h</label>
+            <label class="compact"><input name="durationMinutes" type="number" min="0" max="59" step="5" [(ngModel)]="form.durationMinutes" /> min</label>
+          </div>
+        </div>
+        <label>
+          Capacity (places)
+          <input name="capacity" type="number" min="1" [(ngModel)]="form.capacity" required />
+        </label>
+      </div>
+    </fieldset>
+
+    <div aria-live="polite">
+      @if (problems().length > 0) {
+        <ul class="alert alert-error problems">
+          @for (problem of problems(); track problem) {
+            <li>{{ problem }}</li>
+          }
+        </ul>
+      }
+      @if (error(); as message) {
+        <p class="alert alert-error">The hike was not created: {{ message }}</p>
+      }
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="button" [disabled]="submitting() || trails().length === 0">
+        {{ submitting() ? 'Creating…' : 'Create hike' }}
+      </button>
+      <a routerLink="/hikes" class="button button-secondary">Cancel</a>
+    </div>
+  </form>
+}

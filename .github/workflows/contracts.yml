@@ -1,0 +1,40 @@
+# SEG3102 Project. Haojian Wang, 300411829
+# Builds the project and runs every Cucumber contract with ./gradlew test.
+# Manual trigger only (Actions tab -> "Contracts" -> Run workflow), as the D2 bonus requires.
+name: Contracts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run the Cucumber contracts
+        run: ./gradlew test --no-daemon
+
+      - name: Upload the contract reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: contract-reports
+          path: |
+            build/reports/cucumber/
+            build/reports/tests/test/
+          retention-days: 30

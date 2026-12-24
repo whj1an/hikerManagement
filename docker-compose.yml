@@ -1,0 +1,51 @@
+# SEG3102 Project. Haojian Wang, 300411829 (PostgreSQL setup).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: carhms
+      POSTGRES_USER: carhms
+      POSTGRES_PASSWORD: carhms
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - carhms-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carhms -d carhms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mail:
+    image: axllent/mailpit:v1.27.4
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
+  backend:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: db
+      SPRING_MAIL_HOST: mail
+      SPRING_MAIL_PORT: 1025
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT: 2000
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT: 2000
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT: 2000
+      CARHMS_WEATHER_URL: ${CARHMS_WEATHER_URL:-https://api.open-meteo.com/v1/forecast}
+      CARHMS_WEATHER_TIMEOUT_MS: ${CARHMS_WEATHER_TIMEOUT_MS:-2000}
+      CARHMS_NCC_URL: ${CARHMS_NCC_URL:-https://services2.arcgis.com/WLyMuW006nKOfa5Z/arcgis/rest/services/Pistes_et_sentiers_de_la_CCN/FeatureServer/1/query}
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deployment/frontend.Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  carhms-db:

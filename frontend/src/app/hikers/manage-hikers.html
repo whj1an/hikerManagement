@@ -1,0 +1,106 @@
+<!-- SEG3102 Project. Haojian Wang, 300411829 -->
+<section class="page-header">
+  <div>
+    <h1>Manage hikers</h1>
+    <p class="muted">Find a hiker, then update their membership status or record their leader certification.</p>
+  </div>
+</section>
+
+<form class="card form" (ngSubmit)="search()" novalidate>
+  <label>
+    Email of the hiker
+    <input name="searchEmail" type="email" [(ngModel)]="searchEmail" placeholder="hiker@cairn.test" />
+  </label>
+  @if (searchError(); as message) {
+    <p class="alert alert-error">{{ message }}</p>
+  }
+  <div class="actions">
+    <button type="submit" class="button" [disabled]="busy()">Find</button>
+  </div>
+</form>
+
+@if (hiker(); as current) {
+  <div class="card">
+    <h2>{{ current.name }}</h2>
+    <p class="muted">{{ current.email }} · {{ current.phone }} · {{ skillLabels[current.skillLevel] }}</p>
+    <p>
+      Membership: <strong>{{ membershipLabels[current.membershipStatus] }}</strong>
+    </p>
+    @if (current.certification; as cert) {
+      <p>
+        Leader certification <strong>{{ cert.certificateNumber }}</strong>: up to
+        {{ difficultyLabels[cert.organizerLevel] }}, valid from {{ cert.issueDate }} to {{ cert.expiryDate }}.
+      </p>
+    } @else {
+      <p class="muted">No leader certification.</p>
+    }
+    <div class="actions">
+      <a [routerLink]="['/hikers', current.hikerId]" class="button button-secondary">Edit profile</a>
+    </div>
+  </div>
+
+  <div aria-live="polite">
+    @if (message(); as text) {
+      <p class="card success" role="status">{{ text }}</p>
+    }
+    @if (error(); as text) {
+      <p class="alert alert-error">The change was refused: {{ text }}</p>
+    }
+  </div>
+
+  <form class="card form" (ngSubmit)="saveMembership()" novalidate>
+    <fieldset>
+      <legend>Membership status</legend>
+      <label>
+        Status
+        <select name="membershipStatus" [(ngModel)]="membershipStatus">
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ membershipLabels[status] }}</option>
+          }
+        </select>
+        <span class="hint">Only an active member can sign up for hikes.</span>
+      </label>
+    </fieldset>
+    <div class="actions">
+      <button type="submit" class="button" [disabled]="busy()">Save membership</button>
+    </div>
+  </form>
+
+  <form class="card form" (ngSubmit)="saveCertification()" novalidate>
+    <fieldset>
+      <legend>Leader certification</legend>
+      <div class="grid-2">
+        <label>
+          Certificate number
+          <input name="certificateNumber" [(ngModel)]="certification.certificateNumber" required />
+        </label>
+        <label>
+          Organizer level (hardest trail they can lead)
+          <select name="organizerLevel" [(ngModel)]="certification.organizerLevel">
+            @for (level of difficulties; track level) {
+              <option [value]="level">{{ difficultyLabels[level] }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Issue date
+          <input name="issueDate" type="date" [(ngModel)]="certification.issueDate" required />
+        </label>
+        <label>
+          Expiry date
+          <input name="expiryDate" type="date" [(ngModel)]="certification.expiryDate" required />
+        </label>
+      </div>
+    </fieldset>
+    @if (problems().length > 0) {
+      <ul class="alert alert-error problems">
+        @for (problem of problems(); track problem) {
+          <li>{{ problem }}</li>
+        }
+      </ul>
+    }
+    <div class="actions">
+      <button type="submit" class="button" [disabled]="busy()">Record certification</button>
+    </div>
+  </form>
+}

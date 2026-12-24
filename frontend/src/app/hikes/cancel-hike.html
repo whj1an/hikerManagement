@@ -1,0 +1,61 @@
+<!-- SEG3102 Project. Mark Chen, 300354734 -->
+<section class="page-header">
+  <div>
+    <a routerLink="/hikes" class="back">← Hikes</a>
+    <h1>Cancel a hike</h1>
+    @if (hint.title) {
+      <p class="muted">
+        <strong>{{ hint.title }}</strong>
+        @if (hint.startAt) { · {{ formatDateTime(hint.startAt) }} }
+      </p>
+    } @else {
+      <p class="muted">Hike {{ hikeId() }}</p>
+    }
+  </div>
+</section>
+
+@if (result(); as done) {
+  <div class="card success" role="status">
+    <h2>Hike cancelled</h2>
+    <p>
+      @if (done.cancelledSignUpCount === 0) {
+        Nobody had signed up for this hike.
+      } @else {
+        {{ done.cancelledSignUpCount }} sign-up{{ done.cancelledSignUpCount === 1 ? ' was' : 's were' }} cancelled.
+        The hikers will receive an email with your reason.
+      }
+    </p>
+    <div class="actions">
+      <a routerLink="/hikes" class="button">Back to the hikes</a>
+    </div>
+  </div>
+} @else {
+  <form class="card form" (ngSubmit)="submit()" novalidate>
+    <p class="alert alert-warning">
+      Cancelling cannot be undone. Every confirmed and waitlisted sign-up is cancelled, and each hiker
+      is emailed the reason below.
+    </p>
+    <label>
+      Reason for the cancellation
+      <textarea name="reason" rows="4" maxlength="1000" [(ngModel)]="reason" required
+                placeholder="e.g. Thunderstorm warning for the whole day"></textarea>
+    </label>
+    <label class="check">
+      <input name="confirmed" type="checkbox" [(ngModel)]="confirmed" />
+      I want to cancel this hike
+    </label>
+
+    <div aria-live="polite">
+      @if (error(); as message) {
+        <p class="alert alert-error">{{ message }}</p>
+      }
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="button button-danger" [disabled]="submitting()">
+        {{ submitting() ? 'Cancelling…' : 'Cancel the hike' }}
+      </button>
+      <a routerLink="/hikes" class="button button-secondary">Keep the hike</a>
+    </div>
+  </form>
+}

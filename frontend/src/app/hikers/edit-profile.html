@@ -1,0 +1,110 @@
+<!-- SEG3102 Project. Haojian Wang, 300411829 -->
+<section class="page-header">
+  <div>
+    <a routerLink="/hikes" class="back">← Hikes</a>
+    <h1>Hiker profile</h1>
+    <p class="muted">Keep your contact details and skill level up to date.</p>
+  </div>
+</section>
+
+@if (loading()) {
+  <p class="muted">Loading the profile…</p>
+} @else if (loadError(); as message) {
+  <p class="alert alert-error">The profile could not be loaded: {{ message }}</p>
+} @else if (hiker(); as current) {
+  <div class="card">
+    <h2>Club membership</h2>
+    <p>
+      Membership: <strong>{{ membershipLabels[current.membershipStatus] }}</strong>
+    </p>
+    @if (current.certification; as cert) {
+      <p>
+        Leader certification <strong>{{ cert.certificateNumber }}</strong>:
+        can lead up to {{ difficultyLabels[cert.organizerLevel] }} hikes,
+        valid from {{ cert.issueDate }} to {{ cert.expiryDate }}.
+      </p>
+    } @else {
+      <p class="muted">No leader certification.</p>
+    }
+    @if (auth.isAdministrator()) {
+      <div class="actions">
+        <a routerLink="/admin/hikers" [queryParams]="{ email: current.email }" class="button button-secondary">
+          Change membership or certification
+        </a>
+      </div>
+    }
+  </div>
+
+  <form class="card form" (ngSubmit)="save()" novalidate>
+    <fieldset>
+      <legend>Profile</legend>
+      <div class="grid-2">
+        <label>
+          Name
+          <input name="name" [(ngModel)]="form.name" required />
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" [(ngModel)]="form.email" required />
+          <span class="hint">This is also the email you sign in with.</span>
+        </label>
+        <label>
+          Phone
+          <input name="phone" type="tel" [(ngModel)]="form.phone" required />
+        </label>
+        <label>
+          Date of birth
+          <input name="dateOfBirth" type="date" [(ngModel)]="form.dateOfBirth" required />
+        </label>
+        <label>
+          Hiking skill level
+          <select name="skillLevel" [(ngModel)]="form.skillLevel">
+            @for (level of skillLevels; track level) {
+              <option [value]="level">{{ skillLabels[level] }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <label>
+        Home address
+        <input name="homeAddress" [(ngModel)]="form.homeAddress" required />
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Emergency contact</legend>
+      <div class="grid-2">
+        <label>
+          Name
+          <input name="emergencyName" [(ngModel)]="form.emergencyName" required />
+        </label>
+        <label>
+          Phone
+          <input name="emergencyPhone" type="tel" [(ngModel)]="form.emergencyPhone" required />
+        </label>
+      </div>
+    </fieldset>
+
+    <div aria-live="polite">
+      @if (problems().length > 0) {
+        <ul class="alert alert-error problems">
+          @for (problem of problems(); track problem) {
+            <li>{{ problem }}</li>
+          }
+        </ul>
+      }
+      @if (error(); as message) {
+        <p class="alert alert-error">The profile was not saved: {{ message }}</p>
+      }
+      @if (saved()) {
+        <p class="card success" role="status">Profile saved.</p>
+      }
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="button" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : 'Save profile' }}
+      </button>
+    </div>
+  </form>
+}

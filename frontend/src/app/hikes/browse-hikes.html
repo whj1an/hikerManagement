@@ -1,0 +1,126 @@
+<!-- SEG3102 Project. Mark Chen, 300354734 -->
+<section class="page-header">
+  <div>
+    <h1>Upcoming hikes</h1>
+    <p class="muted">Guided hikes on National Capital Commission trails. Anyone can browse; sign in to join one.</p>
+  </div>
+  @if (auth.isOrganizer()) {
+    <a routerLink="/hikes/new" class="button">Create a hike</a>
+  }
+</section>
+
+<form class="filters card" (ngSubmit)="load()" aria-label="Filter hikes">
+  <label>
+    Trail name
+    <input name="trailName" [(ngModel)]="search.trailName" placeholder="e.g. Wolf Trail" />
+  </label>
+  <label>
+    Date
+    <input name="date" type="date" [(ngModel)]="search.date" />
+  </label>
+  <label>
+    Difficulty
+    <select name="difficulty" [(ngModel)]="search.difficulty">
+      <option value="">Any</option>
+      @for (level of difficulties; track level) {
+        <option [value]="level">{{ difficultyLabels[level] }}</option>
+      }
+    </select>
+  </label>
+  <div class="checks">
+    @if (auth.signedIn()) {
+      <label class="check">
+        <input name="includeFull" type="checkbox" [(ngModel)]="search.includeFull" />
+        Show full hikes (waitlist)
+      </label>
+    }
+    @if (auth.isHiker()) {
+      <label class="check">
+        <input name="matchingSkillOnly" type="checkbox" [(ngModel)]="search.matchingSkillOnly" />
+        Only hikes that match my skill level
+      </label>
+    }
+  </div>
+  <div class="actions">
+    <button type="submit" class="button" [disabled]="loading()">Search</button>
+    <button type="button" class="button button-secondary" (click)="reset()" [disabled]="loading()">Clear</button>
+  </div>
+</form>
+
+@if (auth.isAdministrator()) {
+  <section class="card" aria-label="Scheduled jobs">
+    <h2>Scheduled jobs</h2>
+    <div class="card-actions">
+      <button type="button" class="button button-secondary" [disabled]="busy() || loading()"
+          (click)="runJob('close')">Close due hikes</button>
+      <button type="button" class="button button-secondary" [disabled]="busy() || loading()"
+          (click)="runJob('remind')">Send due hike reminders</button>
+    </div>
+  </section>
+}
+
+<div aria-live="polite">
+  @if (notice(); as message) {
+    <p role="status">{{ message }}</p>
+  }
+  @if (actionError(); as message) {
+    <p class="alert alert-error">{{ message }}</p>
+  }
+  @if (error(); as message) {
+    <p class="alert alert-error">{{ message }}</p>
+  }
+  @if (loading()) {
+    <p class="muted">Loading hikes…</p>
+  } @else if (!error() && hikes().length === 0) {
+    <div class="card empty">
+      <p>No hikes match these filters.</p>
+    </div>
+  }
+</div>
+
+<ul class="hike-list">
+  @for (hike of hikes(); track hike.hikeId) {
+    <li class="card hike-card">
+      <div class="hike-head">
+        <h2>{{ hike.title }}</h2>
+        <div class="badges">
+          <span class="badge difficulty-{{ hike.difficulty }}">{{ difficultyLabels[hike.difficulty] }}</span>
+          <span class="badge status-{{ hike.status }}">{{ hike.status === 'FULL' ? 'Full · waitlist' : 'Open' }}</span>
+          @if (hike.matchesSkill === true) {
+            <span class="badge badge-match">Matches your level</span>
+          } @else if (hike.matchesSkill === false) {
+            <span class="badge badge-nomatch">Above your level</span>
+          }
+        </div>
+      </div>
+      <p class="hike-description">{{ hike.description }}</p>
+      <dl class="facts">
+        <div><dt>Trail</dt><dd>{{ hike.trailName }}</dd></div>
+        <div><dt>Starts</dt><dd>{{ formatDateTime(hike.startAt) }}</dd></div>
+        <div><dt>Duration</dt><dd>{{ formatDuration(hike.expectedDurationMinutes) }}</dd></div>
+        <div><dt>Meeting point</dt><dd>{{ hike.startingPoint }}</dd></div>
+        <div><dt>Organizer</dt><dd>{{ hike.organizerName }}</dd></div>
+        <div><dt>Places left</dt><dd>{{ hike.remainingSpots }} of {{ hike.capacity }}</dd></div>
+        <div><dt>Register by</dt><dd>{{ formatDateTime(hike.registrationDeadline) }}</dd></div>
+      </dl>
+      <app-trail-map class="hike-map" [trailId]="hike.trailId" [meetingPoint]="hike.meetingPoint ?? null" [height]="220" />
+      <div class="card-actions">
+        @if (auth.isHiker()) {
+          @if (hike.mySignUp; as entry) {
+            <span>{{ entry.status === 'CONFIRMED' ? 'Confirmed' : 'Waitlist position ' + entry.waitlistPosition }}</span>
+            <button type="button" class="button button-danger-outline" [disabled]="busy() || loading()"
+                (click)="cancelSignUp(entry.signUpId)">Cancel sign-up</button>
+          } @else {
+            <button type="button" class="button" [disabled]="busy() || loading()" (click)="signUp(hike)">
+              {{ hike.status === 'FULL' ? 'Join waitlist' : 'Sign up' }}
+            </button>
+          }
+        }
+        @if (canCancel()) {
+          <a class="button button-danger-outline" [routerLink]="['/hikes', hike.hikeId, 'cancel']"
+             [state]="{ title: hike.title, startAt: hike.startAt }">Cancel hike</a>
+        }
+      </div>
+    </li>
+  }
+</ul>
